@@ -1,42 +1,20 @@
-# Research AI Task 11
-# Titanic Survival Classification using only NumPy and pandas
-# Algorithms implemented from scratch: Linear SVM and K-Nearest Neighbors (KNN)
-# No scikit-learn, no other machine-learning libraries.
-
 import numpy as np
 import pandas as pd
 
-# ------------------------------------------------------------
-# 1. LOAD THE DATASET
-# ------------------------------------------------------------
-
-# Keep train.csv in the same folder as this Python file.
-data = pd.read_csv("train.csv")
+data = pd.read_csv("titanic.csv")
 
 print("Dataset shape:", data.shape)
 print(data.head())
-
-
-# ------------------------------------------------------------
-# 2. SELECT FEATURES AND TARGET
-# ------------------------------------------------------------
 
 # Survived is the target:
 # 0 = Did not survive
 # 1 = Survived
 
-# We are using a small set of useful passenger details.
 features = data[["Pclass", "Sex", "Age", "SibSp",
                  "Parch", "Fare", "Embarked"]].copy()
 
 target = data["Survived"].copy()
 
-
-# ------------------------------------------------------------
-# 3. TRAIN-TEST SPLIT (80% TRAINING, 20% TESTING)
-#    The split is stratified so both classes are represented
-#    in similar proportions in train and test data.
-# ------------------------------------------------------------
 
 np.random.seed(42)
 
@@ -72,13 +50,8 @@ print("\nTraining rows:", len(X_train_df))
 print("Testing rows:", len(X_test_df))
 
 
-# ------------------------------------------------------------
-# 4. DATA PREPROCESSING
-# ------------------------------------------------------------
-
 # Fill missing numerical values using TRAINING medians.
-# We use training medians so information from the test set
-# does not influence training.
+# We use training medians so information from the test set does not influence training.
 
 numerical_columns = ["Pclass", "Age", "SibSp", "Parch", "Fare"]
 
@@ -108,16 +81,9 @@ X_test_df = X_test_df.reindex(columns=X_train_df.columns, fill_value=0)
 X_train = X_train_df.to_numpy(dtype=float)
 X_test = X_test_df.to_numpy(dtype=float)
 
-
-# ------------------------------------------------------------
-# 5. FEATURE SCALING (STANDARDIZATION)
-#    Calculate mean and standard deviation using TRAINING data.
-# ------------------------------------------------------------
-
 mean_values = np.mean(X_train, axis=0)
 std_values = np.std(X_train, axis=0)
 
-# Avoid division by zero if a feature has no variation.
 std_values[std_values == 0] = 1
 
 X_train = (X_train - mean_values) / std_values
@@ -126,37 +92,29 @@ X_test = (X_test - mean_values) / std_values
 print("\nNumber of input features:", X_train.shape[1])
 
 
-# ------------------------------------------------------------
-# 6. SUPPORT VECTOR MACHINE (LINEAR SVM) FROM SCRATCH
-# ------------------------------------------------------------
-
 # SVM uses labels -1 and +1.
 # Original labels are 0 and 1, so convert them.
 y_train_svm = np.where(y_train == 0, -1, 1)
 
-# Initialize weights and bias.
 number_of_rows = X_train.shape[0]
 number_of_features = X_train.shape[1]
 
 weights = np.zeros(number_of_features)
 bias = 0.0
 
-# Hyperparameters
 learning_rate = 0.01
 regularization = 1.0
 epochs = 3000
 
-# Train using batch gradient descent and hinge loss.
 for epoch in range(epochs):
 
     # Calculate the decision score for every training row.
     scores = np.dot(X_train, weights) + bias
 
-    # Hinge loss is max(0, 1 - y * score).
+    # Hinge loss=max(0, 1 - y * score).
     margins = y_train_svm * scores
     incorrect_or_inside_margin = margins < 1
 
-    # Gradient of the regularization part.
     gradient_weights = weights.copy()
 
     # Add the hinge-loss gradient for rows with margin < 1.
@@ -174,7 +132,6 @@ for epoch in range(epochs):
     else:
         gradient_bias = 0.0
 
-    # Update weights and bias.
     weights = weights - learning_rate * gradient_weights
     bias = bias - learning_rate * gradient_bias
 
@@ -183,20 +140,14 @@ svm_scores = np.dot(X_test, weights) + bias
 svm_predictions = np.where(svm_scores >= 0, 1, 0)
 
 
-# ------------------------------------------------------------
-# 7. K-NEAREST NEIGHBORS (KNN) FROM SCRATCH
-# ------------------------------------------------------------
-
 # KNN does not build a weight-based model.
 # It compares each test passenger with training passengers.
-# Euclidean distance is used to find the nearest neighbors.
 
 k = 5
 knn_predictions = []
 
 for test_row in X_test:
 
-    # Difference between this test row and every training row.
     differences = X_train - test_row
 
     # Euclidean distance for every training row.
@@ -214,10 +165,6 @@ for test_row in X_test:
 
 knn_predictions = np.array(knn_predictions)
 
-
-# ------------------------------------------------------------
-# 8. EVALUATION METRICS (CALCULATED MANUALLY)
-# ------------------------------------------------------------
 
 def evaluate_model(actual, predicted, model_name):
 
@@ -263,9 +210,6 @@ svm_results = evaluate_model(y_test, svm_predictions, "LINEAR SVM")
 knn_results = evaluate_model(y_test, knn_predictions, "KNN (k = 5)")
 
 
-# ------------------------------------------------------------
-# 9. FINAL COMPARISON
-# ------------------------------------------------------------
 
 comparison = pd.DataFrame(
     [svm_results, knn_results],
